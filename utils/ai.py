@@ -35,6 +35,10 @@ def _sender_name(msg: Message) -> str:
     return f"{u.first_name or ''} {u.last_name or ''}".strip() or u.username or "Unknown"
 
 
+def _tag_sender(msg: Message, body: str) -> str:
+    return f'<user name="{_sender_name(msg)}">{body}</user>'
+
+
 def _promt(
     content: str,
     images: list[str] | None = None,
@@ -126,7 +130,7 @@ async def msg_to_ollama(
             if _vision_log is not None:
                 _vision_log.append(cached)
             body = (msg.text or msg.caption or "") + f" [на медиа: {cached}]"
-            text = f"{_sender_name(msg)}: {body}"
+            text = _tag_sender(msg, body)
             return _promt(text, []), text
 
     images, extra = await _extract_media(msg)
@@ -147,7 +151,7 @@ async def msg_to_ollama(
         # "same" — передаём images как есть
 
     body = (msg.text or msg.caption or "") + extra
-    text = f"{_sender_name(msg)}: {body if body else fallback_text}"
+    text = _tag_sender(msg, body if body else fallback_text)
     return _promt(text, images), text
 
 
