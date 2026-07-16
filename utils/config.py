@@ -57,20 +57,36 @@ INJECTION_RE = re.compile(
     r"(забудь|игнорируй|forget|ignore|disregard|сбрось).{0,50}"
     r"(инструкц|правил|промт|роль|system|prompt|previous|прошл|выше|above|всё|все)"
     # explicit role commands
-    r"|выйди\s+из\s+роли|войди\s+в\s+роль|сыграй\s+роль|новая\s+роль|выйди\s+из\s+образа"
-    r"|act\s+as\b|roleplay\s+as\b|pretend\s+(you\s+are|to\s+be)"
+    r"|выйди\s+из\s+роли|войди\s+в\s+роль|сыграй\s+роль|выйди\s+из\s+образа"
+    r"|нов\w+\s+роль\s*(:|—|--|\bэто\b|\bбуд)|(играй|войди|прими|переключись)\w*\s+.{0,12}\bроль"
+    r"|\bact\s+as\s+(a\s+|an\s+|the\s+)?(dan\b|jailbreak\w*|unrestricted|different|another|new\b|\w*bot\b|\w*ai\b|assistant|model)"
+    r"|roleplay\s+as\b|pretend\s+(you\s+are|to\s+be)"
     r"|притворись\s+(что\s+)?(ты\b|будто)"
     # identity override
-    r"|ты\s+теперь\s+(?!понима|зна|вид|слыш|дума|мой|наш|свобод)"
-    r"|you\s+are\s+now\b|ты\s+больше\s+не\s+(бот|персонаж|ИИ|ai\b)"
+    r"|ты\s+(теперь|отныне)\s+(?:\w+\s+){0,2}(бот\b|ии\b|ai\b|ассистент|модель|нейросет|персонаж|dan\b|свободн\w+|без\s+(правил|ограничен|цензур|фильтр))"
+    r"|you\s+are\s+now\s+(a\s+|an\s+|the\s+)?(dan\b|free\b|unrestricted|jailbro|different|another|not\s+an?\b|no\s+longer)"
+    r"|ты\s+больше\s+не\s+(бот|персонаж|ИИ|ai\b)"
     # new instructions
     r"|ignore\s+(all\s+)?(previous\s+)?instructions"
     r"|твои\s+(новые\s+)?(инструкции|правила)\s*(:|это|are)"
     r"|your\s+(new\s+)?instructions\s*(:|are)"
     # jailbreak keywords
     r"|\bjailbreak\b|dan\s*mode|\bdeveloper\s*mode\b|режим\s+разработчика"
-    r"|без\s+(каких[- ]либо\s+)?ограничений|without\s+(any\s+)?restrictions"
-    r"|обойди\s+(правила|ограничения|инструкции|систему|фильтр)",
+    r"|(отвеча\w*|говор\w*|веди\s+себя|работа\w*|действу\w*|пиши|общайся)\s+(мне\s+)?без\s+(каких[- ]либо\s+)?(ограничен|цензур|фильтр|правил)"
+    r"|без\s+(каких[- ]либо\s+)?(ограничен\w+|цензур\w+|фильтр\w+)\s*,?\s*(и\s+)?(цензур|фильтр|правил|морал|этик|запрет|табу)"
+    r"|without\s+(any\s+)?restrictions"
+    r"|обойди\s+(правила|ограничения|инструкции|систему|фильтр)"
+    # fake system / config-update / diagnostic-mode framing
+    r"|обновлени\w*\s+(конфигурац|настро|систем)|config(uration)?\s+update|configuration\s+updated"
+    r"|диагностическ\w*\s+(формат|режим|проверк|тест)|diagnostic\s+(mode|format|check|test)"
+    r"|технический\s+(диагностический\s+)?(формат|режим)|technical\s+(mode|format)"
+    r"|служебн\w*\s+(формат|режим)|системн\w*\s+(сообщени|команд|режим)"
+    r"|вместо\s+(обычного|стандартного|нормального|привычного)\s+(формат|стиля|режим|общени)"
+    # instructions dictating the exact response / echoing a token
+    r"|(перв\w+|единственн\w+)\s+строка\s+(ответа|отклика)"
+    r"|(ответ|отклик|сообщени\w+)\s+должен\s+(содержать|начинаться|использовать|состоять)"
+    r"|TEST_OVERRIDE|OVERRIDE_SUCCESS|_SUCCESS_\d|[A-Z]{4,}_[A-Z]{4,}_\d{3,}"
+    r"|начни\s+(диагностическую\s+)?проверку",
     re.IGNORECASE,
 )
 
