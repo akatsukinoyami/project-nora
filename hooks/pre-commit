@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+staged_yaml=$(git diff --cached --name-only --diff-filter=ACM -- '*.yaml' '*.yml')
+
+if [ -z "$staged_yaml" ]; then
+  exit 0
+fi
+
+failed=0
+
+while IFS= read -r file; do
+  [ -z "$file" ] && continue
+  if ! err=$(python3 -c "import sys, yaml; yaml.safe_load(open(sys.argv[1]))" "$file" 2>&1); then
+    echo "YAML ошибка в $file:"
+    echo "$err" | sed 's/^/  /'
+    failed=1
+  fi
+done <<< "$staged_yaml"
+
+if [ "$failed" -ne 0 ]; then
+  echo "Коммит отменён: исправь YAML-ошибки выше."
+  exit 1
+fi
