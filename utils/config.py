@@ -23,6 +23,8 @@ LLM_VISION_CONFIG = {
     "model": os.getenv("LLM_VISION_MODEL", LLM_CONFIG["model"]),
     "api_key": os.getenv("LLM_VISION_API_KEY", "local")
 }
+# DeepSeek server-side web search + link reading; other backends reject these tools
+LLM_WEB_TOOLS = os.getenv("LLM_WEB_TOOLS", "false").lower() == "true"
 
 
 API_ID = int(os.getenv("API_ID"))

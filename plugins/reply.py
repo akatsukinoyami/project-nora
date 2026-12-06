@@ -7,10 +7,22 @@ from pyrogram.enums import ChatAction
 from pyrogram.types import Message
 
 from utils import state
-from utils.ai import ask, ask_media_group, history_text
+from utils.ai import ask, ask_media_group, history_text, summarize
 from utils.config import ALLOWED_USERS, RANDOM_REPLY_CHANCE
 
 _seen_groups: set[str] = set()
+
+
+async def _summarize(client: Client, chat_id: int, dropped: list[dict]) -> None:
+    # shortcut: two overlapping summaries for one chat would lose one chunk; cuts are 15 messages apart, so rare
+    summary = await summarize(client.chats.get_summary(chat_id), dropped)
+    if summary:
+        client.chats.set_summary(chat_id, summary)
+
+
+def _remember(client: Client, chat_id: int, msg_id: int, role: str, text: str) -> None:
+    if dropped := client.chats.add_history(chat_id, msg_id, role, text):
+        asyncio.create_task(_summarize(client, chat_id, dropped))
 
 
 def _is_admin_private(message: Message) -> bool:
@@ -77,7 +89,7 @@ async def on_history(client: Client, message: Message):
         text = await history_text(message)
     except Exception:
         text = message.text or message.caption or ""
-    client.chats.add_history(message.chat.id, message.id, "user", text)
+    _remember(client, message.chat.id, message.id, "user", text)
 
 
 @Client.on_message(_media & filters.media_group & _trigger & chat_allowed & ~filters.bot)
@@ -110,7 +122,7 @@ async def on_media_group(client: Client, message: Message):
         stop.set()
 
     sent = await _send(message, text)
-    client.chats.add_history(message.chat.id, sent.id, "assistant", text)
+    _remember(client, message.chat.id, sent.id, "assistant", text)
 
 
 @Client.on_message(_media & ~filters.media_group & _trigger & chat_allowed & ~filters.bot)
@@ -133,4 +145,4 @@ async def on_reply(client: Client, message: Message):
         stop.set()
 
     sent = await _send(message, text)
-    client.chats.add_history(message.chat.id, sent.id, "assistant", text)
+    _remember(client, message.chat.id, sent.id, "assistant", text)

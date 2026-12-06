@@ -1,0 +1,16 @@
+"""Run: python -m tests.test_history"""
+import os
+import tempfile
+
+from utils.chats import HISTORY_KEEP, HISTORY_MAX, Chats
+
+chats = Chats(os.path.join(tempfile.mkdtemp(), "db.json"))
+for i in range(1, HISTORY_MAX + 1):
+    assert chats.add_history(1, i, "user", f"m{i}") == []
+dropped = chats.add_history(1, HISTORY_MAX + 1, "user", "last")
+assert [d["text"] for d in dropped] == [f"m{i}" for i in range(1, HISTORY_MAX + 2 - HISTORY_KEEP)]
+history = chats.get_history(1)
+assert len(history) == HISTORY_KEEP and history[-1]["text"] == "last"
+chats.set_summary(1, "s")
+assert Chats(chats.path).get_summary(1) == "s"  # persisted
+print("ok")

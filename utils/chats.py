@@ -3,7 +3,10 @@ import os
 
 from pyrogram.types import Message
 
-HISTORY_LIMIT = 40
+# History grows to MAX, then is cut to KEEP and the cut part is summarized.
+# Cutting in chunks (not one-by-one) keeps the prompt prefix stable, so DeepSeek's prefix cache hits.
+HISTORY_MAX = 25
+HISTORY_KEEP = 10
 
 
 class Chats:
@@ -66,11 +69,22 @@ class Chats:
 
         self._save()
 
-    def add_history(self, chat_id: int, msg_id: int, role: str, text: str) -> None:
+    def add_history(self, chat_id: int, msg_id: int, role: str, text: str) -> list[dict]:
+        """Returns the messages cut from history (empty unless it overflowed)."""
         history = self._chat(chat_id).setdefault("history", {})
         history[str(msg_id)] = {"role": role, "text": text}
-        while len(history) > HISTORY_LIMIT:
-            del history[next(iter(history))]
+        dropped = []
+        if len(history) > HISTORY_MAX:
+            while len(history) > HISTORY_KEEP:
+                dropped.append(history.pop(next(iter(history))))
+        self._save()
+        return dropped
+
+    def get_summary(self, chat_id: int) -> str | None:
+        return self._data["chats"].get(str(chat_id), {}).get("summary")
+
+    def set_summary(self, chat_id: int, summary: str) -> None:
+        self._chat(chat_id)["summary"] = summary
         self._save()
 
     def get_history(self, chat_id: int) -> list[dict]:
