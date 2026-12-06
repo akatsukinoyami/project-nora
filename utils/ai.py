@@ -1,4 +1,5 @@
 import datetime
+import html
 import logging
 import os
 import re
@@ -24,6 +25,20 @@ logger = logging.getLogger(__name__)
 
 _client = openai.AsyncOpenAI(base_url=LLM_CONFIG["url"], api_key=LLM_CONFIG["api_key"])
 _vision_client = openai.AsyncOpenAI(base_url=LLM_VISION_CONFIG["url"], api_key=LLM_VISION_CONFIG["api_key"])
+
+
+_EMOJI_TAG_RE = re.compile(r'<emoji id="\d+">(.*?)</emoji>', re.DOTALL)
+
+
+def _msg_text(msg: Message) -> str:
+    """Text with Telegram formatting as HTML tags: <b>, <i>, <u>, <s>, <spoiler>, <code>, <pre>, <blockquote>, <a href>."""
+    text = msg.text or msg.caption
+    if not text:
+        return ""
+    if not getattr(text, "entities", None):
+        return str(text)
+    # unescape: Pyrogram escapes quotes in plain parts, which is just noise for the model
+    return html.unescape(_EMOJI_TAG_RE.sub(r"\1", text.html))
 
 
 def _is_injection(text: str | None) -> bool:
@@ -131,7 +146,7 @@ async def msg_to_ollama(
         if cached is not None:
             if _vision_log is not None:
                 _vision_log.append(cached)
-            body = (msg.text or msg.caption or "") + f" [на медиа: {cached}]"
+            body = _msg_text(msg) + f" [на медиа: {cached}]"
             text = _tag_sender(msg, body)
             return _promt(text, []), text
 
@@ -152,7 +167,7 @@ async def msg_to_ollama(
             images = []
         # "same" — передаём images как есть
 
-    body = (msg.text or msg.caption or "") + extra
+    body = _msg_text(msg) + extra
     text = _tag_sender(msg, body if body else fallback_text)
     return _promt(text, images), text
 
