@@ -272,6 +272,14 @@ async def _chat(messages: list[dict], web: bool = False) -> str:
     return _THINK_RE.sub("", resp.choices[0].message.content).strip()
 
 
+async def image_prompt(text: str) -> str:
+    system = (
+        "Turn the drawing request into a short English prompt for an image generator: subject, "
+        "details, style. Anime style unless another style is asked. Output only the prompt."
+    )
+    return await _chat([_promt(system, role="system"), _promt(text)])
+
+
 async def ask_text(situation: str, system: str) -> str:
     try:
         return await _chat([_promt(system, role="system"), _promt(situation)])

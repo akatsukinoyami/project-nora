@@ -1,4 +1,6 @@
 import asyncio
+import io
+import logging
 import random
 import re
 
@@ -7,8 +9,11 @@ from pyrogram.enums import ChatAction
 from pyrogram.types import Message
 
 from utils import state
-from utils.ai import ask, ask_media_group, history_text, summarize
-from utils.config import ALLOWED_USERS, RANDOM_REPLY_CHANCE
+from utils.ai import ask, ask_media_group, ask_text, history_text, image_prompt, summarize
+from utils.config import ALLOWED_USERS, IMAGE_DAILY_LIMIT, RANDOM_REPLY_CHANCE, RUNWARE_API_KEY
+from utils.draw import DRAW_RE, draw
+
+logger = logging.getLogger(__name__)
 
 _seen_groups: set[str] = set()
 
@@ -136,13 +141,36 @@ async def on_reply(client: Client, message: Message):
     persona_key = client.chats.get_persona(message.chat.id) or client.default_persona
     system = state.get_system(persona_key)
 
+    wants_drawing = bool(RUNWARE_API_KEY and DRAW_RE.search(message.text or message.caption or ""))
     try:
-        debug = client.debug_vision and _is_admin_private(message)
-        text = await ask(
-            system, message, reply_to=message.reply_to_message, debug=debug, chats=client.chats
-        )
+        if wants_drawing and not client.chats.take_draw(message.chat.id, IMAGE_DAILY_LIMIT):
+            text = await ask_text("Тебя попросили нарисовать картинку, но лимит рисунков на сегодня исчерпан. Скажи об этом в своём стиле.", system)
+        else:
+            if wants_drawing:
+                system += "\n\nСейчас ты рисуешь картинку по этой просьбе — она отправится вместе с твоим ответом. Коротко прокомментируй рисунок в своём стиле."
+            debug = client.debug_vision and _is_admin_private(message)
+            text = await ask(
+                system, message, reply_to=message.reply_to_message, debug=debug, chats=client.chats
+            )
+            if wants_drawing:
+                sent = await _send_drawing(message, text)
+                if sent:
+                    _remember(client, message.chat.id, sent.id, "assistant", text + " [отправила рисунок]")
+                    return
+                text += "\n\n(рисунок не получился 😿)"
     finally:
         stop.set()
 
     sent = await _send(message, text)
     _remember(client, message.chat.id, sent.id, "assistant", text)
+
+
+async def _send_drawing(message: Message, caption: str) -> Message | None:
+    """Draws what the message asks for and sends it with the persona's reply; None on failure."""
+    try:
+        image = io.BytesIO(await draw(await image_prompt(message.text or message.caption)))
+        image.name = "drawing.jpg"
+        return await message.reply_photo(image, caption=caption[:1024])  # Telegram caption limit
+    except Exception as e:
+        logger.error("drawing error: %s", e)
+        return None

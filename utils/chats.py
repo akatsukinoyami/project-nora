@@ -1,3 +1,4 @@
+import datetime
 import json
 import os
 
@@ -86,6 +87,18 @@ class Chats:
     def set_summary(self, chat_id: int, summary: str) -> None:
         self._chat(chat_id)["summary"] = summary
         self._save()
+
+    def take_draw(self, chat_id: int, limit: int) -> bool:
+        """Counts one drawing for today; False when the chat's daily limit is used up."""
+        today = datetime.date.today().isoformat()
+        draws = self._chat(chat_id).setdefault("draws", {})
+        if draws.get("date") != today:
+            draws.update(date=today, count=0)
+        if draws["count"] >= limit:
+            return False
+        draws["count"] += 1
+        self._save()
+        return True
 
     def get_history(self, chat_id: int) -> list[dict]:
         history = self._data["chats"].get(str(chat_id), {}).get("history", {})
