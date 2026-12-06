@@ -1,5 +1,5 @@
-pyrogram==2.0.106
-tgcrypto==1.2.5
+# Kurigram: maintained Pyrogram fork, same `import pyrogram`; [fast] = kuricrypt + uvloop
+kurigram[fast]==2.2.28
 openai
 python-dotenv
 Pillow

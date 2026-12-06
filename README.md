@@ -31,7 +31,7 @@ A small Telegram bot powered by a local LLM via [Ollama](https://ollama.com) or 
 
 ### Requirements
 
-- Python 3.13 (3.14 breaks Pyrogram)
+- Python 3.13+ (uses [Kurigram](https://github.com/kurigram-org/kurigram), a maintained Pyrogram fork)
 - [Ollama](https://ollama.com) running locally or any OpenAI-compatible backend
 - A model that fits your hardware, e.g. `gemma3:4b`
 
@@ -153,7 +153,7 @@ plugins/
 
 ### Требования
 
-- Python 3.13 (3.14 ломает Pyrogram)
+- Python 3.13+ (используется [Kurigram](https://github.com/kurigram-org/kurigram) — поддерживаемый форк Pyrogram)
 - [Ollama](https://ollama.com) локально или любой OpenAI-совместимый бекенд
 - Модель под ваше железо, например `gemma3:4b`
 
