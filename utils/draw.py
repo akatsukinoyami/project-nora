@@ -17,11 +17,11 @@ def _request(prompt: str) -> bytes:
     task = {
         "taskType": "imageInference",
         "taskUUID": str(uuid.uuid4()),
-        "model": "bfl:flux@3-image-klein",
+        "model": "runware:100@1",  # FLUX.1 schnell, works on free credit; Klein ("bfl:flux@3-image-klein") needs a $20 top-up
         "positivePrompt": prompt,
         "width": 1024,
         "height": 1024,
-        "steps": 16,
+        "steps": 4,
         "numberResults": 1,
         "outputType": "base64Data",
         "outputFormat": "JPG",
@@ -44,5 +44,5 @@ def _request(prompt: str) -> bytes:
 
 
 async def draw(prompt: str) -> bytes:
-    """Generates one 1024x1024 JPEG with FLUX 3 Image Klein on Runware (~$0.0024)."""
+    """Generates one 1024x1024 JPEG with FLUX.1 schnell on Runware."""
     return await asyncio.to_thread(_request, prompt)

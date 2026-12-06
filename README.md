@@ -68,7 +68,7 @@ python app.py
 | `LLM_VISION_MODEL` | `LLM_MODEL` | Vision model name |
 | `LLM_VISION_API_KEY` | `local` | Vision model API key |
 | `LLM_WEB_TOOLS` | `false` | `true` turns on web search and link reading (DeepSeek `deepseek-flash` only) |
-| `RUNWARE_API_KEY` | — | Turns on drawing ("нарисуй ...") via Runware, FLUX 3 Image Klein, ~$0.0024/image |
+| `RUNWARE_API_KEY` | — | Turns on drawing ("нарисуй ...") via Runware, FLUX.1 schnell |
 | `PERSONAS_DIR` | `personas` | Path to personas directory |
 | `PERSONA_KEY` | `default` | Default persona key (filename without `.yaml`) |
 | `CHATS_FILE` | `db.json` | Path to database file |
@@ -191,7 +191,7 @@ python app.py
 | `LLM_VISION_MODEL` | `LLM_MODEL` | Название vision-модели |
 | `LLM_VISION_API_KEY` | `local` | API-ключ vision-модели |
 | `LLM_WEB_TOOLS` | `false` | `true` включает поиск в интернете и чтение ссылок (только DeepSeek `deepseek-flash`) |
-| `RUNWARE_API_KEY` | — | Включает рисование («нарисуй ...») через Runware, FLUX 3 Image Klein, ~$0.0024 за картинку |
+| `RUNWARE_API_KEY` | — | Включает рисование («нарисуй ...») через Runware, FLUX.1 schnell |
 | `PERSONAS_DIR` | `personas` | Путь к директории с персонами |
 | `PERSONA_KEY` | `default` | Персона по умолчанию (имя файла без `.yaml`) |
 | `CHATS_FILE` | `db.json` | Путь к файлу базы данных |
