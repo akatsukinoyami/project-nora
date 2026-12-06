@@ -150,7 +150,7 @@ async def on_reply(client: Client, message: Message):
             system, message, reply_to=message.reply_to_message, debug=debug, chats=client.chats
         )
         if wants_drawing:
-            sent = await _send_drawing(message, text)
+            sent = await _send_drawing(client, message, system, text)
             if sent:
                 _remember(client, message.chat.id, sent.id, "assistant", text + " [отправила рисунок]")
                 return
@@ -162,10 +162,13 @@ async def on_reply(client: Client, message: Message):
     _remember(client, message.chat.id, sent.id, "assistant", text)
 
 
-async def _send_drawing(message: Message, caption: str) -> Message | None:
+async def _send_drawing(client, message: Message, persona: str, caption: str) -> Message | None:
     """Draws what the message asks for and sends it with the persona's reply; None on failure."""
     try:
-        image = io.BytesIO(await draw(await image_prompt(message.text or message.caption)))
+        history = client.chats.get_history(message.chat.id)[-6:]  # recent lines explain "it", "him", chat jokes
+        prompt = await image_prompt(message.text or message.caption, persona, history)
+        logger.warning("drawing prompt: %s", prompt)
+        image = io.BytesIO(await draw(prompt))
         image.name = "drawing.jpg"
         return await message.reply_photo(image, caption=caption[:1024])  # Telegram caption limit
     except Exception as e:
