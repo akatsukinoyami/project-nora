@@ -9,8 +9,8 @@ from pyrogram.enums import ChatAction
 from pyrogram.types import Message
 
 from utils import state
-from utils.ai import ask, ask_media_group, ask_text, history_text, image_prompt, summarize
-from utils.config import ALLOWED_USERS, IMAGE_DAILY_LIMIT, RANDOM_REPLY_CHANCE, RUNWARE_API_KEY
+from utils.ai import ask, ask_media_group, history_text, image_prompt, summarize
+from utils.config import ALLOWED_USERS, RANDOM_REPLY_CHANCE, RUNWARE_API_KEY
 from utils.draw import DRAW_RE, draw
 
 logger = logging.getLogger(__name__)
@@ -143,21 +143,18 @@ async def on_reply(client: Client, message: Message):
 
     wants_drawing = bool(RUNWARE_API_KEY and DRAW_RE.search(message.text or message.caption or ""))
     try:
-        if wants_drawing and not client.chats.take_draw(message.chat.id, IMAGE_DAILY_LIMIT):
-            text = await ask_text("Тебя попросили нарисовать картинку, но лимит рисунков на сегодня исчерпан. Скажи об этом в своём стиле.", system)
-        else:
-            if wants_drawing:
-                system += "\n\nСейчас ты рисуешь картинку по этой просьбе — она отправится вместе с твоим ответом. Коротко прокомментируй рисунок в своём стиле."
-            debug = client.debug_vision and _is_admin_private(message)
-            text = await ask(
-                system, message, reply_to=message.reply_to_message, debug=debug, chats=client.chats
-            )
-            if wants_drawing:
-                sent = await _send_drawing(message, text)
-                if sent:
-                    _remember(client, message.chat.id, sent.id, "assistant", text + " [отправила рисунок]")
-                    return
-                text += "\n\n(рисунок не получился 😿)"
+        if wants_drawing:
+            system += "\n\nСейчас ты рисуешь картинку по этой просьбе — она отправится вместе с твоим ответом. Коротко прокомментируй рисунок в своём стиле."
+        debug = client.debug_vision and _is_admin_private(message)
+        text = await ask(
+            system, message, reply_to=message.reply_to_message, debug=debug, chats=client.chats
+        )
+        if wants_drawing:
+            sent = await _send_drawing(message, text)
+            if sent:
+                _remember(client, message.chat.id, sent.id, "assistant", text + " [отправила рисунок]")
+                return
+            text += "\n\n(рисунок не получился 😿)"
     finally:
         stop.set()
 

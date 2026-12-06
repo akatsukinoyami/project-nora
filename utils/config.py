@@ -27,7 +27,6 @@ LLM_VISION_CONFIG = {
 LLM_WEB_TOOLS = os.getenv("LLM_WEB_TOOLS", "false").lower() == "true"
 # Image drawing via Runware (FLUX 3 Image Klein); off when the key is empty
 RUNWARE_API_KEY = os.getenv("RUNWARE_API_KEY")
-IMAGE_DAILY_LIMIT = int(os.getenv("IMAGE_DAILY_LIMIT", "20"))
 
 
 API_ID = int(os.getenv("API_ID"))
