@@ -14,6 +14,7 @@ from utils import state
 from utils.ai import _sender_name, ask, ask_media_group, ask_text, history_text, image_prompt, parse_reminder, pick_reminders, summarize
 from utils.config import ALLOWED_USERS, FALLBACK, TIMEZONE, RANDOM_REPLY_CHANCE, RUNWARE_API_KEY
 from utils.draw import DRAW_RE, draw
+from utils.help import HELP_RE, help_text
 from utils.reminders import CANCEL_RE, REMIND_RE, REMINDER_TALK_RE, reminder_line
 
 logger = logging.getLogger(__name__)
@@ -147,6 +148,8 @@ async def on_reply(client: Client, message: Message):
     wants_drawing = bool(RUNWARE_API_KEY and DRAW_RE.search(message.text or message.caption or ""))
     try:
         system += await _reminder_hint(client, message)
+        if HELP_RE.search(message.text or message.caption or ""):
+            system += f"\n\nТебя спрашивают, что ты умеешь. Вот правда (не выдумывай другое), перескажи в своём стиле, сохрани команды и триггеры точно:\n{help_text(client.bot_name)}"
         if wants_drawing:
             system += "\n\nСейчас ты рисуешь картинку по этой просьбе — она отправится вместе с твоим ответом. Коротко прокомментируй рисунок в своём стиле."
         debug = client.debug_vision and _is_admin_private(message)

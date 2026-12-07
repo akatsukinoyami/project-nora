@@ -14,6 +14,7 @@ def _file_unique_ids(msg: Message) -> list[str]:
 from utils import state, media_cache
 from utils.ai import _sender_name, ask_text, parse_reminder
 from utils.config import ALLOWED_USERS
+from utils.help import help_text
 from utils.reminders import reminder_line
 
 
@@ -202,3 +203,8 @@ async def on_timer(client: Client, message: Message):
         await message.reply(f"Удалила: {r['what']}" if r else "Нет такого номера. Смотри /timer list")
     else:
         await message.reply(_TIMER_USAGE)
+
+
+@Client.on_message(filters.command("help"))
+async def on_help(client: Client, message: Message):
+    await message.reply(help_text(client.bot_name))
