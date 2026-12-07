@@ -93,6 +93,25 @@ class Chats:
         )
         self._save()
 
+    def chat_reminders(self, chat_id: int) -> list[dict]:
+        """This chat's reminders, soonest first; /timer list numbers them in this order."""
+        return sorted((r for r in self._data.get("reminders", []) if r["chat_id"] == chat_id), key=lambda r: r["at"])
+
+    def delete_reminder(self, chat_id: int, number: int) -> dict | None:
+        """Deletes reminder number `number` (from 1) of chat_reminders; None if there is no such number."""
+        mine = self.chat_reminders(chat_id)
+        if not 1 <= number <= len(mine):
+            return None
+        self._data["reminders"].remove(mine[number - 1])
+        self._save()
+        return mine[number - 1]
+
+    def clear_history(self, chat_id: int) -> None:
+        chat = self._chat(chat_id)
+        chat.pop("history", None)
+        chat.pop("summary", None)
+        self._save()
+
     def pop_due_reminders(self, now: int) -> list[dict]:
         """Removes and returns reminders whose time has come (missed ones too, e.g. after a restart)."""
         all_ = self._data.get("reminders", [])

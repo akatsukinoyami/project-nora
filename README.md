@@ -88,6 +88,8 @@ persona_set - set persona for this chat (admin)
 chats - download db.json (admin, private only)
 id - show chat id, user id, and file_unique_id(s) with cached vision description
 reload_cache - reload media_cache.json from disk (admin, private only)
+clear - forget this chat's history (admin in groups)
+timer - reminders: /timer set <when and what>, /timer list, /timer del <number>
 ```
 
 ### Personas
@@ -212,6 +214,8 @@ persona_set - сменить персону для этого чата (адми
 chats - скачать db.json (админ, только в личке)
 id - показать id чата, пользователя и file_unique_id(s) с кешированным описанием
 reload_cache - перезагрузить media_cache.json с диска (админ, только в личке)
+clear - забыть историю этого чата (в группах — админ)
+timer - напоминания: /timer set <когда и что>, /timer list, /timer del <номер>
 ```
 
 ### Персоны

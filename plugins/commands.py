@@ -1,3 +1,4 @@
+import datetime
 import functools
 from pyrogram import Client, filters
 from pyrogram.enums import ChatAction
@@ -12,8 +13,8 @@ def _file_unique_ids(msg: Message) -> list[str]:
     return []
 
 from utils import state, media_cache
-from utils.ai import ask_text
-from utils.config import ALLOWED_USERS
+from utils.ai import _sender_name, ask_text, parse_reminder
+from utils.config import ALLOWED_USERS, TIMEZONE
 
 
 def _is_admin(message: Message) -> bool:
@@ -158,3 +159,52 @@ async def on_id(client: Client, message: Message):
         lines.append("File unique id(s):\n" + "\n".join(fuid_lines))
 
     await message.reply("\n".join(lines))
+
+
+@Client.on_message(filters.command("clear"))
+async def on_clear(client: Client, message: Message):
+    # in groups only admins: one person should not wipe everyone's context
+    if not (_is_admin(message) or message.chat.type.value.startswith("private")):
+        await message.reply("В группе историю чистит только админ.")
+        return
+    client.chats.clear_history(message.chat.id)
+    await _reply_in_character(client, message, "Тебе только что стёрли память об этом чате — ты не помнишь, о чём здесь говорили. Отреагируй коротко.")
+
+
+_TIMER_USAGE = (
+    "/timer set <когда и что> — поставить, например: /timer set через 2 часа полить цветы\n"
+    "/timer list — список напоминаний этого чата\n"
+    "/timer del <номер> — удалить напоминание по номеру из list"
+)
+
+
+def _reminder_line(n: int, r: dict) -> str:
+    at = datetime.datetime.fromtimestamp(r["at"], TIMEZONE)
+    who = f" ({r['who']})" if r.get("who") else ""
+    return f"{n}. {at:%d.%m %H:%M} — {r['what']}{who}"
+
+
+@Client.on_message(filters.command("timer"))
+async def on_timer(client: Client, message: Message):
+    args = message.text.split(maxsplit=2)
+    action = args[1].lower() if len(args) > 1 else ""
+    rest = args[2] if len(args) > 2 else ""
+    chat_id = message.chat.id
+
+    if action == "set" and rest:
+        parsed = await parse_reminder(rest)
+        if not parsed:
+            await message.reply("Не поняла, когда напомнить. Пример: /timer set завтра в 9 позвонить маме")
+            return
+        at, what = parsed
+        client.chats.add_reminder(chat_id, message.id, int(at.timestamp()), what, _sender_name(message))
+        await message.reply(f"⏰ Напомню {at:%d.%m в %H:%M}: {what}")
+    elif action == "list":
+        mine = client.chats.chat_reminders(chat_id)
+        lines = [_reminder_line(n, r) for n, r in enumerate(mine, 1)]
+        await message.reply("\n".join(lines) if lines else "Напоминаний нет.")
+    elif action == "del" and rest.strip().isdigit():
+        r = client.chats.delete_reminder(chat_id, int(rest))
+        await message.reply(f"Удалила: {r['what']}" if r else "Нет такого номера. Смотри /timer list")
+    else:
+        await message.reply(_TIMER_USAGE)
