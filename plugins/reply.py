@@ -3,15 +3,17 @@ import io
 import logging
 import random
 import re
+import time
 
 from pyrogram import Client, filters
 from pyrogram.enums import ChatAction
 from pyrogram.types import Message
 
 from utils import state
-from utils.ai import ask, ask_media_group, history_text, image_prompt, summarize
-from utils.config import ALLOWED_USERS, RANDOM_REPLY_CHANCE, RUNWARE_API_KEY
+from utils.ai import ask, ask_media_group, ask_text, history_text, image_prompt, parse_reminder, summarize
+from utils.config import ALLOWED_USERS, FALLBACK, RANDOM_REPLY_CHANCE, RUNWARE_API_KEY
 from utils.draw import DRAW_RE, draw
+from utils.reminders import REMIND_RE
 
 logger = logging.getLogger(__name__)
 
@@ -143,6 +145,8 @@ async def on_reply(client: Client, message: Message):
 
     wants_drawing = bool(RUNWARE_API_KEY and DRAW_RE.search(message.text or message.caption or ""))
     try:
+        if REMIND_RE.search(message.text or message.caption or ""):
+            system += await _set_reminder(client, message)
         if wants_drawing:
             system += "\n\nСейчас ты рисуешь картинку по этой просьбе — она отправится вместе с твоим ответом. Коротко прокомментируй рисунок в своём стиле."
         debug = client.debug_vision and _is_admin_private(message)
@@ -174,3 +178,40 @@ async def _send_drawing(client, message: Message, persona: str, caption: str) ->
     except Exception as e:
         logger.error("drawing error: %s", e)
         return None
+
+
+async def _set_reminder(client: Client, message: Message) -> str:
+    """Saves the reminder the message asks for; returns a hint for the persona's reply."""
+    text = message.text or message.caption
+    if (r := message.reply_to_message) and (r.text or r.caption):  # "напомни мне об этом" — "это" is the replied message
+        text = f"[в ответ на: {r.text or r.caption}]\n{text}"
+    parsed = await parse_reminder(text)
+    if not parsed:
+        return "\n\nТебя просят что-то напомнить, но время непонятно или уже прошло. Переспроси, когда напомнить."
+    at, what = parsed
+    client.chats.add_reminder(message.chat.id, message.id, int(at.timestamp()), what)
+    return f"\n\nТы поставила напоминание на {at:%d.%m %H:%M}: «{what}». Коротко подтверди в своём стиле, назови дату и время."
+
+
+async def reminder_loop(client: Client) -> None:
+    """Sends due reminders as a reply to the message that asked for them. Started from app.py."""
+    while True:
+        await asyncio.sleep(30)
+        for r in client.chats.pop_due_reminders(int(time.time())):
+            try:
+                await _send_reminder(client, r)
+            except Exception as e:
+                logger.error("reminder error: %s", e)
+
+
+async def _send_reminder(client: Client, r: dict) -> None:
+    persona_key = client.chats.get_persona(r["chat_id"]) or client.default_persona
+    situation = f"Ты обещала напомнить: «{r['what']}». Время пришло — напомни коротко, в своём стиле."
+    text = await ask_text(situation, state.get_system(persona_key))
+    if text == FALLBACK:
+        text = f"⏰ {r['what']}"
+    try:
+        sent = await client.send_message(r["chat_id"], text, reply_to_message_id=r["msg_id"])
+    except Exception:  # the asking message was deleted
+        sent = await client.send_message(r["chat_id"], text)
+    _remember(client, r["chat_id"], sent.id, "assistant", text)

@@ -29,6 +29,8 @@ def _make_client(name: str, cfg: dict) -> Client:
 
 async def _start(client: Client) -> None:
     await client.start()
+    from plugins.reply import reminder_loop  # same module Pyrogram loaded as a plugin
+    client.reminder_task = asyncio.create_task(reminder_loop(client))  # keep a reference, or the task can be garbage-collected
     me = await client.get_me()
     client.bot_name = me.first_name
     logging.warning("Bot started: name=%s session=%s", me.first_name, client.name)

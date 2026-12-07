@@ -69,6 +69,7 @@ python app.py
 | `LLM_VISION_API_KEY` | `local` | Vision model API key |
 | `LLM_WEB_TOOLS` | `false` | `true` turns on web search and link reading (DeepSeek `deepseek-flash` only) |
 | `RUNWARE_API_KEY` | — | Turns on drawing ("нарисуй ...") via Runware, FLUX.1 schnell |
+| `TIMEZONE` | `Europe/Kyiv` | Time zone for reminders ("напомни через 5 часов ...") |
 | `PERSONAS_DIR` | `personas` | Path to personas directory |
 | `PERSONA_KEY` | `default` | Default persona key (filename without `.yaml`) |
 | `CHATS_FILE` | `db.json` | Path to database file |
@@ -192,6 +193,7 @@ python app.py
 | `LLM_VISION_API_KEY` | `local` | API-ключ vision-модели |
 | `LLM_WEB_TOOLS` | `false` | `true` включает поиск в интернете и чтение ссылок (только DeepSeek `deepseek-flash`) |
 | `RUNWARE_API_KEY` | — | Включает рисование («нарисуй ...») через Runware, FLUX.1 schnell |
+| `TIMEZONE` | `Europe/Kyiv` | Часовой пояс для напоминаний («напомни через 5 часов ...») |
 | `PERSONAS_DIR` | `personas` | Путь к директории с персонами |
 | `PERSONA_KEY` | `default` | Персона по умолчанию (имя файла без `.yaml`) |
 | `CHATS_FILE` | `db.json` | Путь к файлу базы данных |

@@ -1,3 +1,4 @@
+from zoneinfo import ZoneInfo
 import os
 import re
 
@@ -27,6 +28,8 @@ LLM_VISION_CONFIG = {
 LLM_WEB_TOOLS = os.getenv("LLM_WEB_TOOLS", "false").lower() == "true"
 # Image drawing via Runware (FLUX 3 Image Klein); off when the key is empty
 RUNWARE_API_KEY = os.getenv("RUNWARE_API_KEY")
+# Reminders ("напомни ...") read times like "в 9 утра" in this zone
+TIMEZONE = ZoneInfo(os.getenv("TIMEZONE", "Europe/Kyiv"))
 
 
 API_ID = int(os.getenv("API_ID"))

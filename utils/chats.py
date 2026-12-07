@@ -87,6 +87,19 @@ class Chats:
         self._chat(chat_id)["summary"] = summary
         self._save()
 
+    def add_reminder(self, chat_id: int, msg_id: int, at: int, what: str) -> None:
+        self._data.setdefault("reminders", []).append({"chat_id": chat_id, "msg_id": msg_id, "at": at, "what": what})
+        self._save()
+
+    def pop_due_reminders(self, now: int) -> list[dict]:
+        """Removes and returns reminders whose time has come (missed ones too, e.g. after a restart)."""
+        all_ = self._data.get("reminders", [])
+        due = [r for r in all_ if r["at"] <= now]
+        if due:
+            self._data["reminders"] = [r for r in all_ if r["at"] > now]
+            self._save()
+        return due
+
     def get_history(self, chat_id: int) -> list[dict]:
         history = self._data["chats"].get(str(chat_id), {}).get("history", {})
         return list(history.values())
