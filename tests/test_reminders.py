@@ -36,5 +36,7 @@ assert REMINDER_TALK_RE.search("Ладно, отмени напоминание 
 assert CANCEL_RE.search("Ладно, отмени напоминание про инвертор")
 assert not REMIND_RE.search("Ладно, отмени напоминание про инвертор")  # goes to cancel, not set
 assert not REMINDER_TALK_RE.search("привет, как дела")
+assert REMINDER_TALK_RE.search("что у нас запланировано?")
+assert REMINDER_TALK_RE.search("покажи таймеры")
 
 print("ok")

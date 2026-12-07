@@ -5,7 +5,7 @@ from utils.config import TIMEZONE
 
 REMIND_RE = re.compile(r"(?i)(?<!\w)(напомни|напомнить|remind)(?!\w)")
 # any talk about reminders: the persona gets the real list, so it does not make one up
-REMINDER_TALK_RE = re.compile(r"(?i)напомин|напомн|таймер|remind|timer")
+REMINDER_TALK_RE = re.compile(r"(?i)напомин|напомн|таймер|заплан|расписан|remind|timer|schedul")
 CANCEL_RE = re.compile(r"(?i)(?<!\w)(отмени\w*|удали\w*|убери|сотри|cancel\w*|delete|remove)(?!\w)")
 
 

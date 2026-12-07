@@ -195,7 +195,10 @@ async def _reminder_hint(client: Client, message: Message) -> str:
         hint = await _cancel_reminders(client, message, text)
     mine = client.chats.chat_reminders(message.chat.id)
     listing = "\n".join(reminder_line(n, r) for n, r in enumerate(mine, 1)) or "нет"
-    return f"{hint}\n\nНапоминания этого чата сейчас (это правда, не выдумывай другие):\n{listing}"
+    return (
+        f"{hint}\n\nНапоминания этого чата сейчас (это правда, не выдумывай другие):\n{listing}\n"
+        "Если спрашивают, какие есть напоминания, — покажи все (они общие для чата), списком: дата, время, что, кто поставил."
+    )
 
 
 async def _cancel_reminders(client: Client, message: Message, text: str) -> str:
