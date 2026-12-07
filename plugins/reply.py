@@ -1,4 +1,5 @@
 import asyncio
+import datetime
 import io
 import logging
 import random
@@ -10,8 +11,8 @@ from pyrogram.enums import ChatAction
 from pyrogram.types import Message
 
 from utils import state
-from utils.ai import ask, ask_media_group, ask_text, history_text, image_prompt, parse_reminder, summarize
-from utils.config import ALLOWED_USERS, FALLBACK, RANDOM_REPLY_CHANCE, RUNWARE_API_KEY
+from utils.ai import _sender_name, ask, ask_media_group, ask_text, history_text, image_prompt, parse_reminder, summarize
+from utils.config import ALLOWED_USERS, FALLBACK, TIMEZONE, RANDOM_REPLY_CHANCE, RUNWARE_API_KEY
 from utils.draw import DRAW_RE, draw
 from utils.reminders import REMIND_RE
 
@@ -189,8 +190,15 @@ async def _set_reminder(client: Client, message: Message) -> str:
     if not parsed:
         return "\n\nТебя просят что-то напомнить, но время непонятно или уже прошло. Переспроси, когда напомнить."
     at, what = parsed
-    client.chats.add_reminder(message.chat.id, message.id, int(at.timestamp()), what)
-    return f"\n\nТы поставила напоминание на {at:%d.%m %H:%M}: «{what}». Коротко подтверди в своём стиле, назови дату и время."
+    client.chats.add_reminder(message.chat.id, message.id, int(at.timestamp()), what, _sender_name(message))
+    now = datetime.datetime.now(TIMEZONE)
+    when = f"в {at:%H:%M}" if at.date() == now.date() else f"{at:%d.%m} в {at:%H:%M}"
+    # the model does not know the current time, so "через 5 минут" vs "в 20:00" confused it
+    return (
+        f"\n\nСейчас {now:%H:%M}. Ты только что поставила напоминание: «{what}», {when}. "
+        "Ответь только на последнее сообщение: коротко подтверди в своём стиле, что напомнишь, и когда. "
+        "Не продолжай прошлые темы чата."
+    )
 
 
 async def reminder_loop(client: Client) -> None:
@@ -206,7 +214,12 @@ async def reminder_loop(client: Client) -> None:
 
 async def _send_reminder(client: Client, r: dict) -> None:
     persona_key = client.chats.get_persona(r["chat_id"]) or client.default_persona
-    situation = f"Ты обещала напомнить: «{r['what']}». Время пришло — напомни коротко, в своём стиле."
+    who = r.get("who") or "собеседник"
+    # this is a timer, not a message: without saying so the model answered it like someone spoke to it
+    situation = (
+        f"[Сработал твой таймер — это не сообщение от человека.] Раньше {who} попросил(а) тебя напомнить: «{r['what']}». "
+        f"Напиши {who} это напоминание первой, коротко, в своём стиле."
+    )
     text = await ask_text(situation, state.get_system(persona_key))
     if text == FALLBACK:
         text = f"⏰ {r['what']}"

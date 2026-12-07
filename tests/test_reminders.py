@@ -12,7 +12,7 @@ assert not REMIND_RE.search("это напоминает мне")  # whole word 
 c = Chats(os.path.join(tempfile.mkdtemp(), "c.json"))
 c.add_reminder(1, 10, 100, "a")
 c.add_reminder(1, 11, 200, "b")
-assert c.pop_due_reminders(150) == [{"chat_id": 1, "msg_id": 10, "at": 100, "what": "a"}]
+assert c.pop_due_reminders(150) == [{"chat_id": 1, "msg_id": 10, "at": 100, "what": "a", "who": ""}]
 assert c.pop_due_reminders(150) == []
 assert Chats(c.path).pop_due_reminders(300)[0]["what"] == "b"  # survives a restart
 

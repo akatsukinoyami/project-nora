@@ -87,8 +87,10 @@ class Chats:
         self._chat(chat_id)["summary"] = summary
         self._save()
 
-    def add_reminder(self, chat_id: int, msg_id: int, at: int, what: str) -> None:
-        self._data.setdefault("reminders", []).append({"chat_id": chat_id, "msg_id": msg_id, "at": at, "what": what})
+    def add_reminder(self, chat_id: int, msg_id: int, at: int, what: str, who: str = "") -> None:
+        self._data.setdefault("reminders", []).append(
+            {"chat_id": chat_id, "msg_id": msg_id, "at": at, "what": what, "who": who}
+        )
         self._save()
 
     def pop_due_reminders(self, now: int) -> list[dict]:
