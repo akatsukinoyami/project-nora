@@ -1,4 +1,3 @@
-import datetime
 import functools
 from pyrogram import Client, filters
 from pyrogram.enums import ChatAction
@@ -14,7 +13,8 @@ def _file_unique_ids(msg: Message) -> list[str]:
 
 from utils import state, media_cache
 from utils.ai import _sender_name, ask_text, parse_reminder
-from utils.config import ALLOWED_USERS, TIMEZONE
+from utils.config import ALLOWED_USERS
+from utils.reminders import reminder_line
 
 
 def _is_admin(message: Message) -> bool:
@@ -178,12 +178,6 @@ _TIMER_USAGE = (
 )
 
 
-def _reminder_line(n: int, r: dict) -> str:
-    at = datetime.datetime.fromtimestamp(r["at"], TIMEZONE)
-    who = f" ({r['who']})" if r.get("who") else ""
-    return f"{n}. {at:%d.%m %H:%M} — {r['what']}{who}"
-
-
 @Client.on_message(filters.command("timer"))
 async def on_timer(client: Client, message: Message):
     args = message.text.split(maxsplit=2)
@@ -201,7 +195,7 @@ async def on_timer(client: Client, message: Message):
         await message.reply(f"⏰ Напомню {at:%d.%m в %H:%M}: {what}")
     elif action == "list":
         mine = client.chats.chat_reminders(chat_id)
-        lines = [_reminder_line(n, r) for n, r in enumerate(mine, 1)]
+        lines = [reminder_line(n, r) for n, r in enumerate(mine, 1)]
         await message.reply("\n".join(lines) if lines else "Напоминаний нет.")
     elif action == "del" and rest.strip().isdigit():
         r = client.chats.delete_reminder(chat_id, int(rest))

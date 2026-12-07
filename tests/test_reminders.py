@@ -3,7 +3,7 @@ import os
 import tempfile
 
 from utils.chats import Chats
-from utils.reminders import REMIND_RE
+from utils.reminders import CANCEL_RE, REMIND_RE, REMINDER_TALK_RE
 
 assert REMIND_RE.search("Аква, напомни через 5 часов полить цветы")
 assert REMIND_RE.search("Remind me tomorrow")
@@ -31,5 +31,10 @@ c.set_summary(1, "s")
 c.clear_history(1)
 assert c.get_history(1) == [] and c.get_summary(1) is None
 assert c.chat_reminders(1)  # clearing history keeps reminders
+
+assert REMINDER_TALK_RE.search("Ладно, отмени напоминание про инвертор")
+assert CANCEL_RE.search("Ладно, отмени напоминание про инвертор")
+assert not REMIND_RE.search("Ладно, отмени напоминание про инвертор")  # goes to cancel, not set
+assert not REMINDER_TALK_RE.search("привет, как дела")
 
 print("ok")

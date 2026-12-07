@@ -11,10 +11,10 @@ from pyrogram.enums import ChatAction
 from pyrogram.types import Message
 
 from utils import state
-from utils.ai import _sender_name, ask, ask_media_group, ask_text, history_text, image_prompt, parse_reminder, summarize
+from utils.ai import _sender_name, ask, ask_media_group, ask_text, history_text, image_prompt, parse_reminder, pick_reminders, summarize
 from utils.config import ALLOWED_USERS, FALLBACK, TIMEZONE, RANDOM_REPLY_CHANCE, RUNWARE_API_KEY
 from utils.draw import DRAW_RE, draw
-from utils.reminders import REMIND_RE
+from utils.reminders import CANCEL_RE, REMIND_RE, REMINDER_TALK_RE, reminder_line
 
 logger = logging.getLogger(__name__)
 
@@ -146,8 +146,7 @@ async def on_reply(client: Client, message: Message):
 
     wants_drawing = bool(RUNWARE_API_KEY and DRAW_RE.search(message.text or message.caption or ""))
     try:
-        if REMIND_RE.search(message.text or message.caption or ""):
-            system += await _set_reminder(client, message)
+        system += await _reminder_hint(client, message)
         if wants_drawing:
             system += "\n\nСейчас ты рисуешь картинку по этой просьбе — она отправится вместе с твоим ответом. Коротко прокомментируй рисунок в своём стиле."
         debug = client.debug_vision and _is_admin_private(message)
@@ -181,11 +180,37 @@ async def _send_drawing(client, message: Message, persona: str, caption: str) ->
         return None
 
 
-async def _set_reminder(client: Client, message: Message) -> str:
-    """Saves the reminder the message asks for; returns a hint for the persona's reply."""
-    text = message.text or message.caption
+async def _reminder_hint(client: Client, message: Message) -> str:
+    """Sets or cancels a reminder if the message asks to; returns a hint for the persona's reply with the real list."""
+    raw = message.text or message.caption or ""
+    if not REMINDER_TALK_RE.search(raw):
+        return ""
+    text = raw
     if (r := message.reply_to_message) and (r.text or r.caption):  # "напомни мне об этом" — "это" is the replied message
         text = f"[в ответ на: {r.text or r.caption}]\n{text}"
+    hint = ""
+    if REMIND_RE.search(raw):
+        hint = await _set_reminder(client, message, text)
+    elif CANCEL_RE.search(raw):
+        hint = await _cancel_reminders(client, message, text)
+    mine = client.chats.chat_reminders(message.chat.id)
+    listing = "\n".join(reminder_line(n, r) for n, r in enumerate(mine, 1)) or "нет"
+    return f"{hint}\n\nНапоминания этого чата сейчас (это правда, не выдумывай другие):\n{listing}"
+
+
+async def _cancel_reminders(client: Client, message: Message, text: str) -> str:
+    chat_id = message.chat.id
+    mine = client.chats.chat_reminders(chat_id)
+    numbers = await pick_reminders(text, [reminder_line(n, r) for n, r in enumerate(mine, 1)]) if mine else []
+    # delete from the highest number down, so the lower numbers stay valid
+    removed = [r for n in sorted(set(numbers), reverse=True) if (r := client.chats.delete_reminder(chat_id, n))]
+    if not removed:
+        return "\n\nТебя просят отменить напоминание, но подходящего нет — ничего не удалено. Так и скажи, не притворяйся."
+    return f"\n\nТы удалила напоминания: {', '.join('«' + r['what'] + '»' for r in removed)}. Коротко подтверди."
+
+
+async def _set_reminder(client: Client, message: Message, text: str) -> str:
+    """Saves the reminder the message asks for; returns a hint for the persona's reply."""
     parsed = await parse_reminder(text)
     if not parsed:
         return "\n\nТебя просят что-то напомнить, но время непонятно или уже прошло. Переспроси, когда напомнить."
