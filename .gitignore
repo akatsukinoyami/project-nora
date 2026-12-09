@@ -21,3 +21,6 @@ data/
 # IDE
 .idea/
 .vscode/
+
+# Local compose: each machine has its own; start from docker-compose.example.yml
+docker-compose.yml

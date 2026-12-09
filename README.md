@@ -42,6 +42,7 @@ python3.13 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
+cp docker-compose.example.yml docker-compose.yml
 ```
 
 ### Running Ollama
@@ -169,6 +170,7 @@ python3.13 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
+cp docker-compose.example.yml docker-compose.yml
 ```
 
 ### Запуск через Ollama
