@@ -8,7 +8,7 @@ services:
       - ./personas:/app/personas:ro
       - ./data:/app/data
 
-  # read-only memory viewer; port only on the server's localhost: open it via `ssh -L 8080:127.0.0.1:8080 amiya`
+  # read-only memory viewer; port only on the server's localhost: open it via `ssh -L 47613:127.0.0.1:47613 amiya`
   portal:
     build: .
     container_name: nora-portal
@@ -18,7 +18,7 @@ services:
       PORTAL_HOST: 0.0.0.0
       TIMEZONE: ${TIMEZONE:-Europe/Kyiv}
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:47613:47613"
     volumes:
       - ./data:/app/data:ro
 # Need for my local deployment

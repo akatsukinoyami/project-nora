@@ -1,6 +1,6 @@
 """Read-only web view of the bots' memory files (data/*.json): lore, summary, history, reminders.
 
-Run: python portal.py  → http://127.0.0.1:8080  (PORTAL_HOST / PORTAL_PORT / DATA_DIR to change)
+Run: python portal.py  → http://127.0.0.1:47613  (PORTAL_HOST / PORTAL_PORT / DATA_DIR to change)
 No login: keep it on localhost and open it through an SSH tunnel.
 """
 import datetime
@@ -129,6 +129,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    host, port = os.environ.get("PORTAL_HOST", "127.0.0.1"), int(os.environ.get("PORTAL_PORT", "8080"))
+    host, port = os.environ.get("PORTAL_HOST", "127.0.0.1"), int(os.environ.get("PORTAL_PORT", "47613"))
     print(f"portal: http://{host}:{port}")
     ThreadingHTTPServer((host, port), Handler).serve_forever()
