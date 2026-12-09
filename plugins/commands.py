@@ -12,7 +12,7 @@ def _file_unique_ids(msg: Message) -> list[str]:
     return []
 
 from utils import state, media_cache
-from utils.ai import _sender_name, ask_text, parse_reminder
+from utils.ai import _sender_name, ask_text, lore_text, parse_reminder
 from utils.config import ALLOWED_USERS
 from utils.help import help_text
 from utils.reminders import reminder_line
@@ -179,10 +179,10 @@ async def on_lore(client: Client, message: Message):
         if not (_is_admin(message) or message.chat.type.value.startswith("private")):
             await message.reply("В группе лор чистит только админ.")
             return
-        client.chats.set_lore(chat_id, None)
+        client.chats.clear_lore(chat_id)
         await message.reply("Лор этого чата стёрт.")
         return
-    await message.reply(client.chats.get_lore(chat_id) or "Лора пока нет. Он появится, когда наберётся история.")
+    await message.reply(lore_text(client.chats.get_lore(chat_id)) or "Лора пока нет. Он появится, когда наберётся история.")
 
 
 _TIMER_USAGE = (

@@ -69,10 +69,14 @@ class Chats:
 
         self._save()
 
-    def add_history(self, chat_id: int, msg_id: int, role: str, text: str) -> list[dict]:
-        """Returns the messages cut from history (empty unless it overflowed)."""
+    def add_history(
+        self, chat_id: int, msg_id: int, role: str, text: str, uid: int | None = None, name: str = ""
+    ) -> list[dict]:
+        """Returns the messages cut from history (empty unless it overflowed). uid/name feed the lore."""
         history = self._chat(chat_id).setdefault("history", {})
         history[str(msg_id)] = {"role": role, "text": text}
+        if uid:
+            history[str(msg_id)].update(uid=str(uid), name=name)
         dropped = []
         if len(history) > HISTORY_MAX:
             while len(history) > HISTORY_KEEP:
@@ -87,15 +91,21 @@ class Chats:
         self._chat(chat_id)["summary"] = summary
         self._save()
 
-    def get_lore(self, chat_id: int) -> str | None:
-        return self._data["chats"].get(str(chat_id), {}).get("lore")
+    def get_lore(self, chat_id: int) -> dict:
+        """{"chat": str, "users": {uid: {"name": str, "lore": str}}}; lore is per chat, never shared between chats."""
+        lore = self._data["chats"].get(str(chat_id), {}).get("lore")
+        return lore if isinstance(lore, dict) else {}  # old plain-text lore is dropped
 
-    def set_lore(self, chat_id: int, lore: str | None) -> None:
-        chat = self._chat(chat_id)
-        if lore:
-            chat["lore"] = lore
-        else:
-            chat.pop("lore", None)
+    def merge_lore(self, chat_id: int, chat_lore: str | None, users: dict[str, dict]) -> None:
+        """Sets the chat part (if given) and the given users; other users keep their lore."""
+        lore = self._chat(chat_id)["lore"] = self.get_lore(chat_id)
+        if chat_lore:
+            lore["chat"] = chat_lore
+        lore.setdefault("users", {}).update(users)
+        self._save()
+
+    def clear_lore(self, chat_id: int) -> None:
+        self._chat(chat_id).pop("lore", None)
         self._save()
 
     def add_reminder(self, chat_id: int, msg_id: int, at: int, what: str, who: str = "") -> None:

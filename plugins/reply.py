@@ -30,12 +30,15 @@ async def _summarize(client: Client, chat_id: int, dropped: list[dict]) -> None:
     )
     if summary:
         client.chats.set_summary(chat_id, summary)
-    if lore:
-        client.chats.set_lore(chat_id, lore)
+    chat_lore, users = lore
+    if chat_lore or users:
+        client.chats.merge_lore(chat_id, chat_lore, users)
 
 
-def _remember(client: Client, chat_id: int, msg_id: int, role: str, text: str) -> None:
-    if dropped := client.chats.add_history(chat_id, msg_id, role, text):
+def _remember(client: Client, chat_id: int, msg_id: int, role: str, text: str, author: Message | None = None) -> None:
+    uid = author.from_user.id if author and author.from_user else None
+    name = _sender_name(author) if uid else ""
+    if dropped := client.chats.add_history(chat_id, msg_id, role, text, uid, name):
         asyncio.create_task(_summarize(client, chat_id, dropped))
 
 
@@ -103,7 +106,7 @@ async def on_history(client: Client, message: Message):
         text = await history_text(message)
     except Exception:
         text = message.text or message.caption or ""
-    _remember(client, message.chat.id, message.id, "user", text)
+    _remember(client, message.chat.id, message.id, "user", text, message)
 
 
 @Client.on_message(_media & filters.media_group & _trigger & chat_allowed & ~filters.bot)
