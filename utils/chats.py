@@ -87,6 +87,17 @@ class Chats:
         self._chat(chat_id)["summary"] = summary
         self._save()
 
+    def get_lore(self, chat_id: int) -> str | None:
+        return self._data["chats"].get(str(chat_id), {}).get("lore")
+
+    def set_lore(self, chat_id: int, lore: str | None) -> None:
+        chat = self._chat(chat_id)
+        if lore:
+            chat["lore"] = lore
+        else:
+            chat.pop("lore", None)
+        self._save()
+
     def add_reminder(self, chat_id: int, msg_id: int, at: int, what: str, who: str = "") -> None:
         self._data.setdefault("reminders", []).append(
             {"chat_id": chat_id, "msg_id": msg_id, "at": at, "what": what, "who": who}

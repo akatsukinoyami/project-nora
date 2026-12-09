@@ -172,6 +172,19 @@ async def on_clear(client: Client, message: Message):
     await _reply_in_character(client, message, "Тебе только что стёрли память об этом чате — ты не помнишь, о чём здесь говорили. Отреагируй коротко.")
 
 
+@Client.on_message(filters.command("lore"))
+async def on_lore(client: Client, message: Message):
+    chat_id = message.chat.id
+    if len(message.command) > 1 and message.command[1].lower() == "clear":
+        if not (_is_admin(message) or message.chat.type.value.startswith("private")):
+            await message.reply("В группе лор чистит только админ.")
+            return
+        client.chats.set_lore(chat_id, None)
+        await message.reply("Лор этого чата стёрт.")
+        return
+    await message.reply(client.chats.get_lore(chat_id) or "Лора пока нет. Он появится, когда наберётся история.")
+
+
 _TIMER_USAGE = (
     "/timer set <когда и что> — поставить, например: /timer set через 2 часа полить цветы\n"
     "/timer list — список напоминаний этого чата\n"

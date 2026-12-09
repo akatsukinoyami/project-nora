@@ -33,6 +33,7 @@ def help_text(bot_name: str | None) -> str:
         "/persona — кто я сейчас, /personas — все персоны",
         "/timer set <когда и что>, /timer list, /timer del <номер> — напоминания",
         "/clear — забыть историю этого чата (в группе — админ)",
+        "/lore — что я помню о чате и людях, /lore clear — стереть (в группе — админ)",
         "/id — id чата и пользователя",
         "Админам: /allow, /deny, /persona_set <имя>",
     ]

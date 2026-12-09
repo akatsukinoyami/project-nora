@@ -13,4 +13,9 @@ history = chats.get_history(1)
 assert len(history) == HISTORY_KEEP and history[-1]["text"] == "last"
 chats.set_summary(1, "s")
 assert Chats(chats.path).get_summary(1) == "s"  # persisted
+chats.set_lore(1, "Чат: тест")
+chats.clear_history(1)
+assert Chats(chats.path).get_lore(1) == "Чат: тест"  # /clear keeps lore
+chats.set_lore(1, None)
+assert chats.get_lore(1) is None
 print("ok")

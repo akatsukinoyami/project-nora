@@ -11,7 +11,7 @@ from pyrogram.enums import ChatAction
 from pyrogram.types import Message
 
 from utils import state
-from utils.ai import _sender_name, ask, ask_media_group, ask_text, history_text, image_prompt, parse_reminder, pick_reminders, summarize
+from utils.ai import _sender_name, ask, ask_media_group, ask_text, history_text, image_prompt, parse_reminder, pick_reminders, summarize, update_lore
 from utils.config import ALLOWED_USERS, FALLBACK, TIMEZONE, RANDOM_REPLY_CHANCE, RUNWARE_API_KEY
 from utils.draw import DRAW_RE, draw
 from utils.help import HELP_RE, help_text
@@ -24,9 +24,14 @@ _seen_groups: set[str] = set()
 
 async def _summarize(client: Client, chat_id: int, dropped: list[dict]) -> None:
     # shortcut: two overlapping summaries for one chat would lose one chunk; cuts are 15 messages apart, so rare
-    summary = await summarize(client.chats.get_summary(chat_id), dropped)
+    summary, lore = await asyncio.gather(
+        summarize(client.chats.get_summary(chat_id), dropped),
+        update_lore(client.chats.get_lore(chat_id), dropped),
+    )
     if summary:
         client.chats.set_summary(chat_id, summary)
+    if lore:
+        client.chats.set_lore(chat_id, lore)
 
 
 def _remember(client: Client, chat_id: int, msg_id: int, role: str, text: str) -> None:
