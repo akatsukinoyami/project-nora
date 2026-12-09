@@ -142,6 +142,6 @@ class Chats:
             self._save()
         return due
 
-    def get_history(self, chat_id: int) -> list[dict]:
+    def get_history(self, chat_id: int, skip: set[int] = frozenset()) -> list[dict]:
         history = self._data["chats"].get(str(chat_id), {}).get("history", {})
-        return list(history.values())
+        return [h for k, h in history.items() if int(k) not in skip]

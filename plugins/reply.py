@@ -99,7 +99,8 @@ _trigger = filters.mentioned | reply_to_me | filters.private | name_called | ran
 _media = filters.text | filters.photo | filters.sticker | filters.animation | filters.video
 
 
-@Client.on_message(_media & chat_allowed, group=1)
+# group -1 runs before the reply handlers: the trigger is stored before the answer, so the order stays right
+@Client.on_message(_media & chat_allowed, group=-1)
 async def on_history(client: Client, message: Message):
     if message.from_user and message.from_user.is_self:
         return

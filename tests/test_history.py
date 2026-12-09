@@ -20,6 +20,7 @@ lore = Chats(chats.path).get_lore(1)  # persisted, and /clear keeps lore
 assert lore["chat"] == "тестовый чат" and set(lore["users"]) == {"7", "8"}
 chats.add_history(1, 100, "user", "привет", uid=8, name="Боря")
 assert chats.get_history(1)[-1]["uid"] == "8"
+assert chats.get_history(1, skip={100}) == []  # the trigger goes into the target turn, not the history
 chats.clear_lore(1)
 assert chats.get_lore(1) == {}
 print("ok")
