@@ -1,7 +1,7 @@
 """Read-only web view of the bots' memory files (data/*.json): lore, summary, history, reminders.
 
 Run: python portal.py  → http://127.0.0.1:47613  (PORTAL_HOST / PORTAL_PORT / DATA_DIR to change)
-No login: keep it on localhost and open it through an SSH tunnel.
+No login: expose it only on a private network.
 """
 import datetime
 import glob
