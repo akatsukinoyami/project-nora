@@ -24,9 +24,10 @@ _seen_groups: set[str] = set()
 
 async def _summarize(client: Client, chat_id: int, dropped: list[dict]) -> None:
     # shortcut: two overlapping summaries for one chat would lose one chunk; cuts are 15 messages apart, so rare
+    persona = state.get_system(client.chats.get_persona(chat_id) or client.default_persona)
     summary, lore = await asyncio.gather(
-        summarize(client.chats.get_summary(chat_id), dropped),
-        update_lore(client.chats.get_lore(chat_id), dropped),
+        summarize(client.chats.get_summary(chat_id), dropped, persona),
+        update_lore(client.chats.get_lore(chat_id), dropped, persona),
     )
     if summary:
         client.chats.set_summary(chat_id, summary)
