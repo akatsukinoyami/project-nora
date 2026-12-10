@@ -1,5 +1,7 @@
 import asyncio
 import logging
+import logging.handlers
+import os
 
 from pyrogram import Client, idle
 
@@ -8,7 +10,16 @@ from utils.chats import Chats
 from utils.config import API_ID, API_HASH, BOTS, PERSONAS_DIR, PERSONA_KEY
 
 
-logging.basicConfig(level=logging.WARNING, format="%(name)s %(levelname)s %(message)s")
+# data/ is a volume: the file outlives the container, which push.sh recreates on every deploy
+os.makedirs("data", exist_ok=True)
+logging.basicConfig(
+    level=logging.WARNING,
+    format="%(asctime)s %(name)s %(levelname)s %(message)s",
+    handlers=[
+        logging.StreamHandler(),
+        logging.handlers.RotatingFileHandler("data/bot.log", maxBytes=5_000_000, backupCount=3, encoding="utf-8"),
+    ],
+)
 
 
 def _make_client(name: str, cfg: dict) -> Client:
