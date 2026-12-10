@@ -29,6 +29,19 @@ _client = openai.AsyncOpenAI(base_url=LLM_CONFIG["url"], api_key=LLM_CONFIG["api
 _vision_client = openai.AsyncOpenAI(base_url=LLM_VISION_CONFIG["url"], api_key=LLM_VISION_CONFIG["api_key"])
 
 
+# DeepSeek thinks by default and bills it as output; "think" is the same switch for Ollama
+_NO_THINKING = {"think": False, "thinking": {"type": "disabled"}}
+
+
+def _log_usage(kind: str, resp) -> None:
+    u = resp.usage
+    if u:
+        d = u.completion_tokens_details
+        logger.warning("usage %s: hit=%s miss=%s out=%s reasoning=%s", kind,
+            getattr(u, "prompt_cache_hit_tokens", None), getattr(u, "prompt_cache_miss_tokens", None),
+            u.completion_tokens, d and d.reasoning_tokens)
+
+
 _EMOJI_TAG_RE = re.compile(r'<emoji id="\d+">(.*?)</emoji>', re.DOTALL)
 
 
@@ -120,7 +133,9 @@ async def _describe_images(images: list[str]) -> str:
         resp = await _vision_client.chat.completions.create(
             model=LLM_VISION_CONFIG["model"],
             messages=[{"role": "user", "content": parts}],
+            extra_body=_NO_THINKING,
         )
+        _log_usage("vision", resp)
         return (resp.choices[0].message.content or "").strip()
     except Exception as e:
         logger.error("vision error: %s", e)
@@ -343,20 +358,18 @@ _WEB_HINT = (
 
 
 async def _chat(messages: list[dict], web: bool = False) -> str:
-    kwargs = {"extra_body": {"think": False}}
+    kwargs = {"extra_body": _NO_THINKING}
     if web and LLM_WEB_TOOLS:
         today = datetime.date.today().isoformat()
         messages = [_promt(f"{messages[0]['content']}\n\nСегодня {today}. {_WEB_HINT}", role="system")] + messages[1:]
-        # the model decides itself when to search; thinking on makes it actually search
-        kwargs = {
-            "tools": [{"type": "deepseek_web_search"}, {"type": "deepseek_read_url"}],
-            "extra_body": {"thinking": {"type": "enabled"}},
-        }
+        # the model decides itself when to search; without thinking it is a plain search, not the ~20-call deep one
+        kwargs["tools"] = [{"type": "deepseek_web_search"}, {"type": "deepseek_read_url"}]
     resp = await _client.chat.completions.create(
         model=LLM_CONFIG["model"],
         messages=messages,
         **kwargs,
     )
+    _log_usage("web" if "tools" in kwargs else "plain", resp)
     return _THINK_RE.sub("", resp.choices[0].message.content).strip()
 
 

@@ -5,8 +5,9 @@ from pyrogram.types import Message
 
 # History grows to MAX, then is cut to KEEP and the cut part is summarized.
 # Cutting in chunks (not one-by-one) keeps the prompt prefix stable, so DeepSeek's prefix cache hits.
-HISTORY_MAX = 25
-HISTORY_KEEP = 10
+# Messages are mostly a word to a couple of sentences, so 200 is ~5-10k tokens.
+HISTORY_MAX = 200
+HISTORY_KEEP = 20
 
 
 class Chats:
