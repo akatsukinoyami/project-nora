@@ -1,4 +1,5 @@
 import asyncio
+import contextvars
 import logging
 import logging.handlers
 import os
@@ -10,14 +11,33 @@ from utils.chats import Chats
 from utils.config import API_ID, API_HASH, BOTS, PERSONAS_DIR, PERSONA_KEY
 
 
-# data/ is a volume: the file outlives the container, which push.sh recreates on every deploy
-os.makedirs("data", exist_ok=True)
+# Bots share one process; each bot's tasks carry its name, so each bot gets its own log, like its own memory file
+current_bot = contextvars.ContextVar("bot", default="")
+
+
+class _BotFilter(logging.Filter):
+    def __init__(self, bot: str | None = None):
+        super().__init__()
+        self.bot = bot  # None: every line
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.bot = current_bot.get() or "app"
+        return self.bot is None or record.bot == self.bot
+
+
+def _handler(h: logging.Handler, bot: str | None) -> logging.Handler:
+    h.addFilter(_BotFilter(bot))
+    return h
+
+
+# data/ is a volume: the files outlive the container, which push.sh recreates on every deploy
+os.makedirs("data/logs", exist_ok=True)
 logging.basicConfig(
     level=logging.WARNING,
-    format="%(asctime)s %(name)s %(levelname)s %(message)s",
-    handlers=[
-        logging.StreamHandler(),
-        logging.handlers.RotatingFileHandler("data/bot.log", maxBytes=5_000_000, backupCount=3, encoding="utf-8"),
+    format="%(asctime)s [%(bot)s] %(name)s %(levelname)s %(message)s",
+    handlers=[_handler(logging.StreamHandler(), None)] + [
+        _handler(logging.handlers.RotatingFileHandler(f"data/logs/{b}.log", maxBytes=5_000_000, backupCount=3, encoding="utf-8"), b)
+        for b in ["app", *BOTS]
     ],
 )
 
@@ -39,6 +59,7 @@ def _make_client(name: str, cfg: dict) -> Client:
 
 
 async def _start(client: Client) -> None:
+    current_bot.set(client.name)  # before start(): Pyrogram's worker tasks and reminder_loop copy this context
     await client.start()
     from plugins.reply import reminder_loop  # same module Pyrogram loaded as a plugin
     client.reminder_task = asyncio.create_task(reminder_loop(client))  # keep a reference, or the task can be garbage-collected
